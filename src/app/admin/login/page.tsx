@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { isAdminAuthenticated } from "@/lib/auth";
 import { LoginForm } from "./LoginForm";
 import { getSiteContent } from "@/lib/content";
@@ -29,6 +30,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         {error === "vercel" ? <p className="admin-error" role="alert">No se pudo verificar una cuenta autorizada de Vercel. Intenta nuevamente o usa tu acceso habitual.</p> : null}
         {enabled ? <a className="access-vercel" href={new URL("/admin/api/vercel/login", vercelCallback).href}><span className="access-vercel-mark" aria-hidden="true" />Continuar con Vercel</a> : null}
         {!enabled || error === "vercel" ? <LoginForm /> : null}
+        <Link href="/" className="access-return">
+          <ArrowLeft size={16} aria-hidden="true" /> Volver al sitio
+        </Link>
       </section>
     </main>
   );

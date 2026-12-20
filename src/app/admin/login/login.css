@@ -35,5 +35,17 @@
 }
 
 .access-vercel:hover { background: #eae7e0; }
+.access-return {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: -16px;
+  padding: 0 8px;
+  color: #ccc6bc;
+  font-size: .9rem;
+}
+
+.access-return:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
 .access-form-panel a:focus-visible { outline: 2px solid #e5bc81; outline-offset: 5px; }
 .access-vercel-mark { width: 15px; height: 13px; flex: none; background: currentColor; clip-path: polygon(50% 0, 0 100%, 100% 100%); }
