@@ -1,7 +1,7 @@
 "use client";
 
 import Script from "next/script";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ContactCaptcha } from "@/lib/contact-captcha";
 
 type ProviderApi = {
@@ -21,19 +21,29 @@ export function ContactCaptchaWidget({ captcha, onToken, registerReset }: {
   registerReset: (reset: () => void) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [failed, setFailed] = useState(false);
   const google = captcha.provider === "google";
+
+  useEffect(() => () => {
+    if (timer.current !== null) clearTimeout(timer.current);
+  }, []);
 
   function handleError() {
     onToken("");
     setFailed(true);
   }
 
-  function renderWidget() {
+  function renderWidget(attempt = 0) {
     if (!host.current || host.current.childElementCount) return;
     const providers = window as Window & { grecaptcha?: ProviderApi; turnstile?: ProviderApi };
     const api = google ? providers.grecaptcha : providers.turnstile;
-    if (!api) { handleError(); return; }
+    // The loader's load event can fire before the provider's widget API is ready.
+    if (typeof api?.render !== "function") {
+      if (attempt < 50) timer.current = setTimeout(() => renderWidget(attempt + 1), 150);
+      else handleError();
+      return;
+    }
     try {
       const id = api.render(host.current, {
         sitekey: captcha.siteKey,
@@ -52,7 +62,7 @@ export function ContactCaptchaWidget({ captcha, onToken, registerReset }: {
     <div className="contact-verification">
       <Script
         src={google ? "https://www.google.com/recaptcha/api.js?render=explicit&hl=es" : "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"}
-        onReady={renderWidget}
+        onReady={() => renderWidget()}
         onError={handleError}
       />
       <div ref={host} />
