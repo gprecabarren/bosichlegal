@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Instagram, Linkedin, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { Instagram, Linkedin, NexoLink } from "./SocialIcons";
 import type { SiteContent } from "@/types/site";
 import { resolveLinkedInProfileUrl } from "@/lib/linkedin";
 import { layoutCopy } from "@/lib/layout-copy";
@@ -22,7 +23,7 @@ export function Footer({ content }: { content: SiteContent }) {
     <footer className="footer">
       <div className="footer-grid">
         <div>
-          <img className="footer-logo" src="/assets/brand/logo-mark.jpg" alt="Bosich Legal" />
+          <img className="footer-logo" src={content.appearance?.footerLogo || "/assets/brand/logo-mark.jpg"} alt={content.brand.name} />
           <p>{content.seo.description}</p>
           <div className="footer-social">
             {social.instagram ? (
@@ -33,6 +34,7 @@ export function Footer({ content }: { content: SiteContent }) {
             <a className="social-linkedin" href={linkedinUrl} aria-label="LinkedIn" target="_blank" rel="noreferrer">
               <Linkedin size={18} />
             </a>
+            <NexoLink profile={social.nexo} />
             <a className="social-mail" href={social.email} aria-label="Correo electrónico">
               <Mail size={18} />
             </a>

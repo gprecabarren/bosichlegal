@@ -1,7 +1,9 @@
 export type NewsStatus = "draft" | "published";
+export type NewsCategory = { id: string; title: string; slug: string; description: string };
 
 export type NewsPost = {
   id: string;
+  category_id?: string | null;
   title: string;
   slug: string;
   excerpt: string | null;
@@ -23,6 +25,7 @@ export type NewsPost = {
 
 export type NewsFormValues = {
   id?: string;
+  category_id?: string;
   title: string;
   slug: string;
   excerpt: string;

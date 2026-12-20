@@ -1,7 +1,7 @@
 "use client";
 
 import Script from "next/script";
-import { useActionState, useEffect, useMemo } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { Send } from "lucide-react";
 import { submitContactCase } from "./actions";
 import type { PageFieldValue } from "@/types/site";
@@ -16,8 +16,9 @@ export function ContactCaseForm({ turnstileSiteKey, copy }: { turnstileSiteKey?:
   const text = (key: string) => typeof copy[key] === "string" ? copy[key] as string : "";
   const subjects = Array.isArray(copy.subjects) ? copy.subjects : [];
   const [state, action, pending] = useActionState(submitContactCase, null);
-  const startedAt = useMemo(() => Date.now(), []);
+  const startedAt = useRef<HTMLInputElement>(null);
   const siteKey = turnstileSiteKey || process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+  useEffect(() => { if (startedAt.current) startedAt.current.value = String(Date.now()); }, []);
 
   useEffect(() => {
     if (!state?.ok) return;
@@ -38,7 +39,7 @@ export function ContactCaseForm({ turnstileSiteKey, copy }: { turnstileSiteKey?:
         </div>
       </div>
 
-      <input type="hidden" name="startedAt" value={startedAt} />
+      <input ref={startedAt} type="hidden" name="startedAt" />
       <input type="hidden" name="sourcePath" value="/contacto" />
       <label className="sr-only" aria-hidden="true">
         Empresa

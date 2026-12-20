@@ -8,6 +8,7 @@ import type { NewsActionState, NewsFormValues, NewsMutationState, NewsStatus } f
 function revalidateNewsViews() {
   ["/", "/admin", "/admin/crear-blog", "/noticias", "/sitemap.xml"].forEach((path) => revalidatePath(path));
   revalidatePath("/noticias/[slug]", "page");
+  revalidatePath("/admin/crear-blog/[id]", "page");
 }
 
 function friendlyError(error: unknown, fallback: string) {
@@ -43,6 +44,7 @@ function emptyNewsValues(): NewsFormValues {
 function valuesFromForm(formData: FormData): NewsFormValues {
   return {
     id: String(formData.get("id") || ""),
+    category_id: formData.has("category_id") ? String(formData.get("category_id") || "") : undefined,
     title: String(formData.get("title") || ""),
     slug: String(formData.get("slug") || ""),
     excerpt: String(formData.get("excerpt") || ""),
@@ -81,6 +83,7 @@ export async function createNewsAction(_: unknown, formData: FormData) {
     await requireAdmin();
     values.cover_image_url = (await coverUrlFromForm(formData)) || "";
     await createNewsPost({
+      category_id: values.category_id === undefined ? undefined : values.category_id || null,
       title: values.title,
       slug: values.slug,
       excerpt: values.excerpt,
@@ -109,6 +112,7 @@ export async function updateNewsAction(_: unknown, formData: FormData) {
     await requireAdmin();
     values.cover_image_url = (await coverUrlFromForm(formData, values.cover_image_url)) || "";
     await updateNewsPost(values.id || "", {
+      category_id: values.category_id === undefined ? undefined : values.category_id || null,
       title: values.title,
       slug: values.slug,
       excerpt: values.excerpt,

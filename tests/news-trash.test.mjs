@@ -17,7 +17,7 @@ const post = (overrides = {}) => ({
 function loadSource(path, mocks) {
   const source = readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
   const { outputText } = ts.transpileModule(source, { compilerOptions: {
-    module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX,
+    module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true,
   } });
   const module = { exports: {} };
   new Function("require", "module", "exports", outputText)((name) => {
@@ -73,6 +73,7 @@ function setup(initial = [post()]) {
   const lib = loadSource("src/lib/news.ts", {
     "@/lib/auth": auth,
     "@/lib/supabase": { getSupabaseAdmin: () => supabase, newsPostsTable: "news_posts", newsImagesBucket: "news-images" },
+    "@/lib/news-html": loadSource("src/lib/news-html.ts", {}),
   });
   const actions = loadSource("src/app/admin/news-actions.ts", {
     "@/lib/auth": auth, "@/lib/news": lib,
@@ -337,30 +338,24 @@ test("successful lifecycle UI actions report feedback, while failures retain the
   assert.deepEqual(fixture.successes, [success.message]);
 });
 
-test("active/trash views count each group, retain active editors when hidden, and never edit trash", () => {
+test("active/trash lists provide counts and links without mounting editors", () => {
   const posts = [post(), post({ id: "trash", title: "Noticia eliminada", deleted_at: "2026-10-02" })];
   for (const view of ["active", "trash"]) {
-    const changes = [];
-    const { AdminNews } = loadSource("src/app/admin/AdminNews.tsx", {
-      react: { useState: initial => [initial === "active" ? view : initial, value => changes.push(value)] },
-      "./news-actions": {}, "./SubmitButton": { SubmitButton: () => null },
+    const Link = () => null;
+    const { NewsList } = loadSource("src/app/admin/NewsList.tsx", {
+      react: { useState: initial => [initial, () => {}] },
+      "next/link": Link,
+      "@/lib/admin-search": loadSource("src/lib/admin-search.ts", {}),
       "./NewsTrashButton": { NewsTrashButton: () => null },
-      "@/lib/news-placeholder": {},
     });
-    const tree = AdminNews({ posts, supabaseReady: true });
+    const tree = NewsList({ posts, categories: [], trash: view === "trash", loadError: false });
     const nodes = elements(tree);
-    const views = nodes.filter(node => node.type === "button" && node.props["aria-pressed"] !== undefined);
+    const views = nodes.filter(node => ["/admin/crear-blog", "/admin/crear-blog?vista=papelera"].includes(node.props.href));
     assert.equal(textContent(views[0]), "Activas (1)");
     assert.equal(textContent(views[1]), "Papelera (1)");
-    assert.equal(views[view === "active" ? 0 : 1].props["aria-pressed"], true);
-    views[1].props.onClick();
-    assert.deepEqual(changes, ["trash"]);
-    const wrappers = nodes.filter(node => node.type === "div" && node.props.hidden !== undefined);
-    assert.equal(wrappers[0].props.hidden, view !== "active");
-    assert.equal(wrappers[1].props.hidden, view !== "active");
-    assert.equal(wrappers[2].props.hidden, view !== "trash");
-    assert.equal(elements(wrappers[1]).filter(node => node.type?.name === "NewsForm").length, 1);
-    assert.equal(elements(wrappers[2]).filter(node => node.type?.name === "NewsForm").length, 0);
-    assert.deepEqual(elements(wrappers[2]).filter(node => node.props.operation).map(node => node.props.operation), ["restore", "delete"]);
+    assert.equal(views[view === "active" ? 0 : 1].props["aria-current"], "page");
+    assert.equal(nodes.some(node => node.type?.name === "NewsForm"), false);
+    assert.equal(nodes.some(node => node.props.href === `/admin/crear-blog/${id}`), view === "active");
+    assert.deepEqual(nodes.filter(node => node.props.operation).map(node => node.props.operation), view === "active" ? ["trash"] : ["restore", "delete"]);
   }
 });

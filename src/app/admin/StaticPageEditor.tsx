@@ -8,13 +8,13 @@ import type { PageFieldValue, SiteContent, StaticPageSeo } from "@/types/site";
 import { saveStaticPageAction } from "./page-actions";
 import { ServicePageImageField } from "./ServicePageImageField";
 
-export function StaticPageEditor({ pageId, content }: { pageId: string; content: SiteContent }) {
+export function StaticPageEditor({ pageId, content, initialTab }: { pageId: string; content: SiteContent; initialTab: "content" | "seo" }) {
   const page = getStaticPage(pageId)!;
   const [fields, setFields] = useState(() => getPageContent(content, page.path).values);
   const initialSeo = getPageSeo(content, page.path);
   const [seo, setSeo] = useState<StaticPageSeo>(() => ({ title: initialSeo.title, description: initialSeo.description, canonical: initialSeo.canonical, ogTitle: content.pages?.[page.path]?.seo?.ogTitle || "", ogDescription: content.pages?.[page.path]?.seo?.ogDescription || "", ogImage: content.pages?.[page.path]?.seo?.ogImage || "", noindex: initialSeo.noindex }));
   const [offices, setOffices] = useState(content.locations.items);
-  const [tab, setTab] = useState("content");
+  const [tab, setTab] = useState(initialTab);
   const [uploading, setUploading] = useState(false);
   const [state, action, pending] = useActionState(saveStaticPageAction, null);
   const set = (key: string, value: PageFieldValue) => setFields(current => ({ ...current, [key]: value }));
@@ -27,8 +27,8 @@ export function StaticPageEditor({ pageId, content }: { pageId: string; content:
       <div role="tabpanel" id="panel-content" aria-labelledby="tab-content" hidden={tab !== "content"}>
         {groups.map(group => <section key={group}><h3>{group}</h3>{page.fields.filter(field => field.group === group).map(spec => {
           const value = fields[spec.key];
-          if (spec.type === "image") return <div className="static-image-field" key={spec.key}><h4>{spec.label}</h4><ServicePageImageField value={String(value || "")} alt={String(fields.heroAlt || spec.label)} uploading={uploading} onUploading={setUploading} onChange={url => set(spec.key, url)} /></div>;
-          return <label key={spec.key}>{spec.label}{spec.type === "textarea" || spec.type === "lines" ? <textarea rows={spec.type === "lines" ? 6 : 3} maxLength={spec.maxLength} value={Array.isArray(value) ? value.join("\n") : value} onChange={event => set(spec.key, spec.type === "lines" ? event.target.value.split("\n") : event.target.value)} /> : <input maxLength={spec.maxLength} required={spec.required} value={String(value || "")} onChange={event => set(spec.key, event.target.value)} />}</label>;
+          if (spec.type === "image") return <div id={`campo-${spec.key}`} className="static-image-field" key={spec.key}><h4>{spec.label}</h4><ServicePageImageField value={String(value || "")} alt={String(fields.heroAlt || spec.label)} uploading={uploading} onUploading={setUploading} onChange={url => set(spec.key, url)} /></div>;
+          return <label id={`campo-${spec.key}`} key={spec.key}>{spec.label}{spec.type === "textarea" || spec.type === "lines" ? <textarea rows={spec.type === "lines" ? 6 : 3} maxLength={spec.maxLength} value={Array.isArray(value) ? value.join("\n") : value} onChange={event => set(spec.key, spec.type === "lines" ? event.target.value.split("\n") : event.target.value)} /> : <input maxLength={spec.maxLength} required={spec.required} value={String(value || "")} onChange={event => set(spec.key, event.target.value)} />}</label>;
         })}</section>)}
         {page.path === "/ubicacion" ? <section><h3>Oficinas y mapas</h3>{offices.map((office, index) => <div className="service-content-editor-row" key={index}><div className="editor-section-heading"><h4>Oficina {index + 1}</h4><div className="icon-toolbar">{[-1, 1].map(direction => <button key={direction} type="button" disabled={index + direction < 0 || index + direction >= offices.length} title={direction < 0 ? "Subir oficina" : "Bajar oficina"} aria-label={direction < 0 ? "Subir oficina" : "Bajar oficina"} onClick={() => setOffices(current => { const next = [...current]; [next[index], next[index + direction]] = [next[index + direction], next[index]]; return next; })}>{direction < 0 ? <ArrowUp size={17} /> : <ArrowDown size={17} />}</button>)}<button type="button" title="Quitar oficina" aria-label="Quitar oficina" onClick={() => setOffices(current => current.filter((_, position) => position !== index))}><Trash2 size={17} /></button></div></div>{([["city", "Ciudad"], ["address", "Dirección"], ["mapQuery", "Dirección para Google Maps"]] as const).map(([key, label]) => <label key={key}>{label}<input required maxLength={500} value={office[key]} onChange={event => setOffices(current => current.map((item, position) => position === index ? { ...item, [key]: event.target.value } : item))} /></label>)}</div>)}<button type="button" className="button button-secondary" disabled={offices.length >= 20} onClick={() => setOffices(current => [...current, { city: "", address: "", mapQuery: "" }])}><Plus size={16} />Agregar oficina</button></section> : null}
         <section><h3>Contenido relacionado</h3>{page.links.map(link => <Link className="back-link" href={link.href} key={link.href}>{link.label}<ExternalLink size={16} /></Link>)}</section>

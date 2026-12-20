@@ -18,6 +18,7 @@ export type StaticPageOverride = {
 };
 
 export type SiteContent = {
+  appearance?: { accent?: string; paper?: string; headings?: "classic" | "modern"; headerLogo?: string; footerLogo?: string };
   layoutCopy?: Partial<Record<keyof typeof import("../lib/layout-copy").layoutCopyDefaults, string>>;
   pages?: Partial<Record<StaticPagePath, StaticPageOverride>>;
   brand: {
@@ -34,6 +35,7 @@ export type SiteContent = {
     social: {
       instagram: string;
       linkedin: string;
+      nexo?: string;
       email: string;
       whatsapp: string;
     };

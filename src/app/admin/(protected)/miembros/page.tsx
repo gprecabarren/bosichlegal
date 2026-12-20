@@ -37,7 +37,7 @@ export default async function MembersPage() {
       {!loadError && members.length === 0 ? <p className="empty-state">No hay miembros fuera de la papelera.</p> : null}
       <div className="member-list">
         {members.map((member, index) => (
-          <article className="member-admin-card" key={member.id}>
+          <article className="member-admin-card" key={member.id} id={`miembro-${member.id}`}>
             {supabaseReady ? (
               <MemberEditForm member={member} position={index + 1} total={members.length} />
             ) : (

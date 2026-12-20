@@ -1,7 +1,8 @@
 import "server-only";
 
 import { cookies } from "next/headers";
-import { createHmac, pbkdf2Sync, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHmac, pbkdf2, pbkdf2Sync, randomBytes, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
 
 const cookieName = "bosich_admin_session";
 const oneDay = 60 * 60 * 24;
@@ -20,14 +21,14 @@ export function hashPassword(password: string) {
   return `pbkdf2_sha256$${iterations}$${salt}$${hash}`;
 }
 
-export function verifyPassword(password: string) {
+export async function verifyPassword(password: string) {
   const stored = process.env.ADMIN_PASSWORD_HASH;
   if (!stored) return false;
 
   const [algorithm, iterations, salt, expected] = stored.split("$");
   if (algorithm !== "pbkdf2_sha256" || !iterations || !salt || !expected) return false;
 
-  const actual = pbkdf2Sync(password, salt, Number(iterations), 32, "sha256");
+  const actual = await promisify(pbkdf2)(password, salt, Number(iterations), 32, "sha256");
   const expectedBuffer = Buffer.from(expected, "hex");
   return actual.length === expectedBuffer.length && timingSafeEqual(actual, expectedBuffer);
 }
@@ -76,7 +77,7 @@ export async function isAdminAuthenticated() {
 
   const [username, expiresAt, signature] = parts;
   if (username !== process.env.ADMIN_USERNAME) return false;
-  if (Number(expiresAt) < Math.floor(Date.now() / 1000)) return false;
+  if (!/^\d+$/.test(expiresAt) || Number(expiresAt) <= Math.floor(Date.now() / 1000)) return false;
 
   const value = `${username}.${expiresAt}`;
   const actual = Buffer.from(sign(value), "hex");

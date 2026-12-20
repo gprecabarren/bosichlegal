@@ -8,6 +8,7 @@ import { normalizeLinkedInProfileUrl } from "@/lib/linkedin";
 import type { SiteContent } from "@/types/site";
 import { indexingPages } from "@/lib/indexing-pages";
 import { layoutCopyDefaults } from "@/lib/layout-copy";
+import { nexoProfile } from "@/lib/nexo";
 
 function lines(value: FormDataEntryValue | null) {
   return String(value || "")
@@ -29,6 +30,9 @@ export async function saveAdminContent(_: unknown, formData: FormData) {
   const whatsapp = String(formData.get("whatsapp") || current.contact.whatsapp).replace(/\D/g, "");
   const email = String(formData.get("email") || current.contact.email);
   const linkedin = normalizeLinkedInProfileUrl(String(formData.get("linkedin") || ""));
+  const nexoInput = String(formData.get("nexo") || "").trim();
+  const nexo = nexoProfile(nexoInput);
+  if (nexoInput && !nexo) return { ok: false, message: "Ingresa el identificador de un perfil válido de NexoAbogados." };
 
   if (!linkedin) {
     return { ok: false, message: "Ingresa un perfil personal de LinkedIn con formato https://www.linkedin.com/in/usuario/." };
@@ -47,6 +51,7 @@ export async function saveAdminContent(_: unknown, formData: FormData) {
       social: {
         instagram: socialUrl("instagram.com", formData.get("instagram")),
         linkedin,
+        nexo: formData.has("nexo") ? nexo : current.contact.social.nexo,
         email: `mailto:${email}`,
         whatsapp: `https://wa.me/${whatsapp}`,
       },

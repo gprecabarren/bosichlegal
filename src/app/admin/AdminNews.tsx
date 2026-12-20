@@ -1,11 +1,11 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
-import { AlignCenter, AlignLeft, AlignRight, Bold, Crop, FileText, ImagePlus, ImageUp, Italic, LinkIcon, List, ListOrdered, Quote, Trash2, Underline, X } from "lucide-react";
-import type { NewsActionState, NewsFormValues, NewsPost } from "@/types/news";
+import Link from "next/link";
+import { useActionState, useCallback, useEffect, useRef, useState } from "react";
+import { AlignCenter, AlignLeft, AlignRight, ArrowLeft, Bold, Crop, ExternalLink, ImagePlus, ImageUp, Italic, LinkIcon, List, ListOrdered, Quote, Trash2, Underline, X } from "lucide-react";
+import type { NewsActionState, NewsCategory, NewsFormValues, NewsPost } from "@/types/news";
 import { createNewsAction, updateNewsAction } from "./news-actions";
 import { SubmitButton } from "./SubmitButton";
-import { NewsTrashButton } from "./NewsTrashButton";
 import { isNewsPlaceholder } from "@/lib/news-placeholder";
 
 const editorPlaceholder = "Escribe el contenido de la noticia aquí.";
@@ -41,16 +41,6 @@ function cropRatioLabel(ratio: CropRatio) {
   return "Proporción original";
 }
 
-function slugFromTitle(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 88);
-}
-
 function htmlText(html: string) {
   if (typeof document === "undefined") {
     return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
@@ -82,7 +72,7 @@ export function RichTextEditor({
   allowH1?: boolean;
 }) {
   const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
+  useEffect(() => { onChangeRef.current = onChange; }, [onChange]);
   const editorRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -99,23 +89,15 @@ export function RichTextEditor({
   const [imageTitle, setImageTitle] = useState("");
   const [imageCaption, setImageCaption] = useState("");
 
-  function isEmpty(editor: HTMLDivElement) {
-    return !editor.textContent?.trim() && editor.querySelectorAll("img").length === 0;
-  }
-
-  function refreshEmptyState() {
+  const sync = useCallback(() => {
     const editor = editorRef.current;
     if (!editor) return;
-    editor.dataset.empty = isEmpty(editor) ? "true" : "false";
-  }
-
-  function sync() {
     if (inputRef.current) {
-      inputRef.current.value = editorRef.current?.innerHTML || "";
+      inputRef.current.value = editor.innerHTML;
     }
-    refreshEmptyState();
-    onChangeRef.current?.(editorRef.current?.innerHTML || "");
-  }
+    editor.dataset.empty = !editor.textContent?.trim() && !editor.querySelector("img") ? "true" : "false";
+    onChangeRef.current?.(editor.innerHTML);
+  }, []);
 
   function command(action: string, value?: string) {
     editorRef.current?.focus();
@@ -150,9 +132,30 @@ export function RichTextEditor({
   }
 
   function createLink() {
-    const url = window.prompt("Pega el enlace completo");
-    if (!url) return;
-    command("createLink", url);
+    const editor = editorRef.current;
+    const selection = window.getSelection();
+    if (!editor || !selection?.rangeCount || !editor.contains(selection.anchorNode)) return;
+    const range = selection.getRangeAt(0).cloneRange();
+    const link = selection.anchorNode?.parentElement?.closest("a");
+    const url = window.prompt("Enlace (vacío para quitarlo)", link?.getAttribute("href") || "")?.trim();
+    if (url === undefined || (url && (!/^(https?:\/\/|mailto:|tel:|\/(?!\/)|#)/i.test(url) || /[\s\\]/.test(url)))) return;
+    editor.focus();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    if (link && editor.contains(link)) {
+      if (url) link.setAttribute("href", url);
+      else link.replaceWith(...link.childNodes);
+    } else if (url && !range.collapsed) {
+      document.execCommand("createLink", false, url);
+    } else if (url) {
+      const label = window.prompt("Texto del enlace")?.trim();
+      if (!label) return;
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.textContent = label;
+      document.execCommand("insertHTML", false, anchor.outerHTML);
+    }
+    sync();
   }
 
   function selectedImage() {
@@ -363,7 +366,7 @@ export function RichTextEditor({
     const first = editor.firstChild;
     if (first && isNewsPlaceholder(first.textContent || "") && !(first instanceof Element && first.querySelector("img"))) first.remove();
     sync();
-  }, [initialHtml]);
+  }, [initialHtml, sync]);
 
   useEffect(() => {
     const handleSelectionChange = () => updateBlockFormat();
@@ -400,7 +403,7 @@ export function RichTextEditor({
         <button type="button" title="Lista" aria-label="Lista" onClick={() => command("insertUnorderedList")}><List size={16} /></button>
         <button type="button" title="Lista numerada" aria-label="Lista numerada" onClick={() => command("insertOrderedList")}><ListOrdered size={16} /></button>
         <button type="button" title="Cita" aria-label="Cita" onClick={() => changeBlockFormat("blockquote")}><Quote size={16} /></button>
-        <button type="button" title="Enlace" aria-label="Enlace" onClick={createLink}><LinkIcon size={16} /></button>
+        <button type="button" title="Enlace" aria-label="Enlace" onMouseDown={event => event.preventDefault()} onClick={createLink}><LinkIcon size={16} /></button>
         <button type="button" title="Subir imagen" aria-label="Subir imagen" onClick={() => imageInputRef.current?.click()}><ImageUp size={16} /></button>
         <button type="button" title="Insertar imagen por URL" aria-label="Insertar imagen por URL" onClick={insertImageFromUrl}><ImagePlus size={16} /></button>
         <button type="button" title="Alinear imagen a la izquierda" aria-label="Alinear imagen a la izquierda" onClick={() => setImageAlignment("left")}><AlignLeft size={16} /></button>
@@ -581,6 +584,8 @@ function valuesForForm(state: NewsActionState, post?: NewsPost): NewsFormValues 
 
 function SeoFields({ values }: { values: NewsFormValues }) {
   const [hint, setHint] = useState("");
+  const [titlePreview, setTitlePreview] = useState(values.seo_title);
+  const [descriptionPreview, setDescriptionPreview] = useState(values.meta_description);
 
   function autoCompleteSeo(event: React.MouseEvent<HTMLButtonElement>) {
     const form = event.currentTarget.form;
@@ -593,17 +598,19 @@ function SeoFields({ values }: { values: NewsFormValues }) {
     const title = value("title");
     const excerpt = value("excerpt");
     const text = htmlText(value("content_html"));
-    const keyword = title.split(/[|:\u2013\u2014-]/)[0]?.trim() || "abogados en Concepción";
-    const description = (excerpt || text).replace(/\s+/g, " ").trim().slice(0, 155);
-    const seoTitle = title ? `${title.slice(0, 54)} | Bosich Legal` : "Bosich Legal | Abogados en Concepción";
-    const slug = value("slug") || slugFromTitle(title);
+    if (!title.trim()) { setHint("Ingresa un título para generar la propuesta."); return; }
+    const shorten = (text: string, max: number) => text.length > max ? text.slice(0, max + 1).replace(/\s+\S*$/, "").trim().slice(0, max) : text;
+    const keyword = title.trim();
+    const description = shorten((excerpt || text).replace(/\s+/g, " ").trim(), 155);
+    const seoTitle = shorten(title, 60);
 
     setValue("seo_title", seoTitle.slice(0, 60));
     setValue("meta_description", description);
     setValue("focus_keyword", keyword.slice(0, 80));
-    setValue("canonical_url", slug ? `https://www.bosichlegal.cl/noticias/${slug}` : "");
     setValue("og_title", seoTitle.slice(0, 60));
     setValue("og_description", description);
+    setTitlePreview(value("seo_title"));
+    setDescriptionPreview(value("meta_description"));
     setHint("Propuesta generada. Puedes editar cada campo antes de guardar.");
   }
 
@@ -617,11 +624,13 @@ function SeoFields({ values }: { values: NewsFormValues }) {
         </div>
         <label>
           Título SEO
-          <input name="seo_title" defaultValue={values.seo_title} maxLength={60} placeholder="Hasta 60 caracteres" />
+          <input name="seo_title" defaultValue={values.seo_title} maxLength={60} placeholder="Hasta 60 caracteres" onChange={event => setTitlePreview(event.target.value)} />
+          <small>{titlePreview.length} / 60</small>
         </label>
         <label>
           Descripción SEO
-          <textarea name="meta_description" defaultValue={values.meta_description} rows={3} maxLength={160} placeholder="Hasta 160 caracteres" />
+          <textarea name="meta_description" defaultValue={values.meta_description} rows={3} maxLength={160} placeholder="Hasta 160 caracteres" onChange={event => setDescriptionPreview(event.target.value)} />
+          <small>{descriptionPreview.length} / 160</small>
         </label>
         <label>
           Palabra clave principal
@@ -644,135 +653,68 @@ function SeoFields({ values }: { values: NewsFormValues }) {
           No indexar esta noticia en Google
         </label>
         {hint ? <p className="admin-success">{hint}</p> : null}
+        <div className="seo-result-preview"><small>bosichlegal.cl › noticias</small><h4>{titlePreview || values.title || "Título de la noticia"}</h4><p>{descriptionPreview || values.excerpt}</p></div>
       </div>
     </details>
   );
 }
 
-function NewsForm({ post }: { post?: NewsPost }) {
+export function NewsForm({ post, categories }: { post?: NewsPost; categories: NewsCategory[] }) {
   const action = post ? updateNewsAction : createNewsAction;
   const [state, formAction] = useActionState<NewsActionState, FormData>(action, null);
   const values = valuesForForm(state, post);
   const formKey = `${post?.id || "new"}-${state?.resetKey || "initial"}`;
+  const [coverDraft, setCover] = useState({ formKey, url: values.cover_image_url });
+  const cover = coverDraft.formKey === formKey ? coverDraft.url : values.cover_image_url;
 
   return (
-    <form key={formKey} className="news-admin-form" action={formAction}>
+    <>
+    <div className="editor-section-heading news-edit-heading">
+      <div><Link href="/admin/crear-blog" className="back-link"><ArrowLeft size={16} />Noticias</Link><h2>{post ? "Editar noticia" : "Nueva noticia"}</h2></div>
+      {post?.status === "published" ? <Link className="button button-secondary" href={`/noticias/${post.slug}`} target="_blank" rel="noreferrer"><ExternalLink size={16} />Ver publicación</Link> : null}
+    </div>
+    <form key={formKey} className="news-admin-form news-compose" action={formAction}>
       {post ? <input type="hidden" name="id" value={post.id} /> : null}
-      <div className="form-grid">
+      <div className="news-compose-body">
         <label>
           Título
-          <input name="title" defaultValue={values.title} required />
+          <input name="title" defaultValue={values.title} minLength={4} maxLength={240} required />
         </label>
-        <label>
-          Slug
-          <input name="slug" defaultValue={values.slug} placeholder="se-genera-automatico" />
-        </label>
-      </div>
       <label>
         Bajada o resumen
         <textarea name="excerpt" defaultValue={values.excerpt} rows={3} />
       </label>
-      <div className="form-grid">
+        <div className="field-label">
+          <span>Contenido</span>
+          <RichTextEditor name="content_html" defaultValue={values.content_html} allowH1={false} />
+        </div>
+        <SeoFields values={values} />
+      </div>
+      <aside className="news-compose-sidebar" aria-label="Publicación e imagen">
+        <h3>Publicación</h3>
+        <label>Enlace permanente<input name="slug" defaultValue={values.slug} readOnly={post?.status === "published"} maxLength={88} placeholder="se-genera-automatico" /></label>
+        <label>Categoría<select name="category_id" defaultValue={values.category_id ?? post?.category_id ?? ""}>
+          <option value="">Sin categoría</option>
+          {categories.map(category => <option key={category.id} value={category.id}>{category.title}</option>)}
+        </select></label>
+        <Link className="back-link" href="/admin/crear-blog/categorias" target="_blank" rel="noopener">Gestionar categorías <ExternalLink size={14} /></Link>
+        <label>Estado<select name="status" defaultValue={values.status}><option value="draft">Borrador</option><option value="published">Publicado</option></select></label>
+        <h3>Imagen destacada</h3>
+        {/^\/(?!\/)|^https?:\/\//.test(cover) ? <img className="news-cover-preview" src={cover} alt="" /> : null}
         <label>
-          Imagen destacada
+          Subir imagen
           <input name="cover_image" type="file" accept="image/jpeg,image/png,image/webp" />
         </label>
         <label>
           URL de imagen actual
-          <input name="cover_image_url" defaultValue={values.cover_image_url} placeholder="https://..." />
+          <input name="cover_image_url" value={cover} onChange={event => setCover({ formKey, url: event.target.value })} placeholder="https://..." />
         </label>
-      </div>
-      <label>
-        Estado
-        <select name="status" defaultValue={values.status}>
-          <option value="draft">Borrador</option>
-          <option value="published">Publicado</option>
-        </select>
-      </label>
-      <SeoFields values={values} />
-      <div className="field-label">
-        <span>Contenido</span>
-        <RichTextEditor name="content_html" defaultValue={values.content_html} />
-      </div>
+      </aside>
       <div className="admin-actions">
         <SubmitButton label={post ? "Actualizar noticia" : "Crear noticia"} />
         {state?.message ? <p className={state.ok ? "admin-success" : "admin-error"} role={state.ok ? "status" : "alert"}>{state.message}</p> : null}
       </div>
     </form>
-  );
-}
-
-export function AdminNews({ posts, supabaseReady, loadError = "" }: { posts: NewsPost[]; supabaseReady: boolean; loadError?: string }) {
-  const [view, setView] = useState<"active" | "trash">("active");
-  const [feedback, setFeedback] = useState("");
-  const active = posts.filter((post) => !post.deleted_at);
-  const trash = posts.filter((post) => post.deleted_at);
-
-  return (
-    <section className="admin-news">
-      <div className="section-heading compact">
-        <div>
-          <p className="eyebrow">Noticias</p>
-          <h2>Blog jurídico</h2>
-        </div>
-      </div>
-      <div className="admin-actions news-view-switcher" role="group" aria-label="Vista de noticias">
-        <button className={`button${view === "active" ? "" : " button-secondary"}`} type="button" aria-pressed={view === "active"} onClick={() => setView("active")}>
-          <FileText size={16} />Activas ({active.length})
-        </button>
-        <button className={`button${view === "trash" ? "" : " button-secondary"}`} type="button" aria-pressed={view === "trash"} onClick={() => setView("trash")}>
-          <Trash2 size={16} />Papelera ({trash.length})
-        </button>
-      </div>
-      {!supabaseReady ? (
-        <div className="admin-warning">
-          Supabase todavía no está conectado. La sección Noticias se activa cuando exista la tabla news_posts y el bucket news-images.
-        </div>
-      ) : (
-        <div hidden={view !== "active"}><NewsForm /></div>
-      )}
-      {loadError ? <p className="admin-warning" role="alert">{loadError}</p> : null}
-      {feedback ? <p className="admin-success" role="status">{feedback}</p> : null}
-      <div hidden={view !== "active"}>
-        <div className="news-admin-list">
-          {!loadError && active.length === 0 ? <p className="admin-help">No hay noticias activas.</p> : null}
-          {active.map((post) => (
-            <article className="news-admin-card" key={post.id}>
-              <div className="news-admin-card-heading">
-                <div>
-                  <span className={`status-pill ${post.status === "published" ? "status-contacted" : ""}`}>
-                    {post.status === "published" ? "Publicado" : "Borrador"}
-                  </span>
-                  <h3>{post.title}</h3>
-                  <p>{post.excerpt}</p>
-                </div>
-                <NewsTrashButton post={post} operation="trash" onSuccess={setFeedback} />
-              </div>
-              <NewsForm post={post} />
-            </article>
-          ))}
-        </div>
-      </div>
-      <div hidden={view !== "trash"}>
-        <div className="news-admin-list">
-          {!loadError && trash.length === 0 ? <p className="admin-help">La papelera está vacía.</p> : null}
-          {trash.map((post) => (
-            <article className="news-admin-card" key={post.id}>
-              <div className="news-admin-card-heading">
-                <div>
-                  <span className="status-pill">En la papelera</span>
-                  <h3>{post.title}</h3>
-                  <p>{post.excerpt}</p>
-                </div>
-              </div>
-              <div className="admin-actions news-trash-actions">
-                <NewsTrashButton post={post} operation="restore" onSuccess={setFeedback} />
-                <NewsTrashButton post={post} operation="delete" onSuccess={setFeedback} />
-              </div>
-            </article>
-          ))}
-        </div>
-      </div>
-    </section>
+    </>
   );
 }

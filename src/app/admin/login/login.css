@@ -1,0 +1,20 @@
+.bosich-access { min-height: 100dvh; display: grid; grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 1fr); background: #fbfaf7; }
+.access-return { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 16px 28px; border-bottom: 1px solid #dedbd4; }
+.access-brand-panel { display: grid; place-items: center; min-height: 270px; padding: 36px; background: #202423; }
+.access-logo-frame { width: min(100%, 345px); aspect-ratio: 1.8; display: grid; place-items: center; border: 1px solid #a18a68; padding: 32px; }
+.access-logo-frame img { width: min(100%, 235px); height: auto; }
+.access-form-panel { align-self: center; justify-self: center; width: min(100%, 460px); padding: 40px 24px; display: grid; gap: 16px; }
+.access-eyebrow { color: #775732; font-weight: 700; }
+.access-form-panel h1 { font-size: 2.7rem; line-height: 1.1; overflow-wrap: anywhere; }
+.access-form-panel .login-form { margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+.access-form-panel details .login-form { margin-top: 15px; }
+.access-form-panel summary { cursor: pointer; }
+.access-vercel { display: flex; gap: 11px; align-items: center; justify-content: center; min-height: 46px; background: #171917; color: #fff; border-radius: 5px; padding: 6px 12px; font-weight: 700; }
+.access-vercel-mark { display: block; width: 15px; height: 13px; background: currentColor; clip-path: polygon(50% 0, 0 100%, 100% 100%); }
+@media (max-width: 700px) {
+  .bosich-access { grid-template: auto auto 1fr / minmax(0, 1fr); }
+  .access-brand-panel { padding: 22px; min-height: 0; }
+  .access-logo-frame { width: min(100%, 260px); aspect-ratio: 2.6; padding: 22px; }
+  .access-form-panel { align-self: start; padding-block: 27px; }
+  .access-form-panel h1 { font-size: 2.1rem; }
+}

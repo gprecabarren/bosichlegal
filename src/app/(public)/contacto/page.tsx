@@ -4,6 +4,7 @@ import { ContactCta } from "@/components/ContactCta";
 import { Hero } from "@/components/Hero";
 import { getSiteContent } from "@/lib/content";
 import { ContactCaseForm } from "./ContactCaseForm";
+import { NexoLink } from "@/components/SocialIcons";
 import { staticPageSeo } from "@/lib/static-page-seo";
 import { getPageContent } from "@/lib/page-content";
 
@@ -29,7 +30,8 @@ export default async function ContactPage() {
           <h2>{text("contactTitle")}</h2>
           <a href={`tel:${content.contact.phone.replaceAll(" ", "")}`}><Phone /> {content.contact.phone}</a>
           <a href={`mailto:${content.contact.email}`}><Mail /> {content.contact.email}</a>
-          <a href={content.contact.social.whatsapp} target="_blank"><MessageCircle /> {text("whatsappLabel")}</a>
+          <a href={content.contact.social.whatsapp} target="_blank" rel="noreferrer"><MessageCircle /> {text("whatsappLabel")}</a>
+          <NexoLink profile={content.contact.social.nexo} label />
         </div>
         <div className="contact-card hours-card">
           <h2>{text("hoursTitle")}</h2>

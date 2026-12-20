@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Instagram, Linkedin, LockKeyhole, Mail, MessageCircle } from "lucide-react";
+import { LockKeyhole, Mail, MessageCircle } from "lucide-react";
+import { Instagram, Linkedin, NexoLink } from "./SocialIcons";
 import type { SiteContent } from "@/types/site";
 import { resolveLinkedInProfileUrl } from "@/lib/linkedin";
 import { layoutCopy } from "@/lib/layout-copy";
@@ -15,7 +16,7 @@ export function SiteHeader({ content }: { content: SiteContent }) {
   return (
     <header className="site-header">
       <Link className="brand" href="/" aria-label="Bosich Legal inicio">
-        <img src="/assets/brand/logo-web.svg" alt={`${content.brand.name} ${content.brand.tagline}`} />
+        <img src={content.appearance?.headerLogo || "/assets/brand/logo-web.svg"} alt={`${content.brand.name} ${content.brand.tagline}`} />
       </Link>
       <nav aria-label="Navegación principal">
         {nav.map((item) => (
@@ -33,6 +34,7 @@ export function SiteHeader({ content }: { content: SiteContent }) {
         <a className="social-linkedin" href={linkedinUrl} aria-label="LinkedIn" target="_blank" rel="noreferrer">
           <Linkedin size={18} />
         </a>
+        <NexoLink profile={social.nexo} />
         <a className="social-mail" href={social.email} aria-label="Correo electrónico">
           <Mail size={18} />
         </a>

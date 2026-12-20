@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AdminShell } from "../AdminShell";
 import { isAdminAuthenticated } from "@/lib/auth";
+import "../workspace.css";
 
 export const metadata: Metadata = {
   title: "Admin",

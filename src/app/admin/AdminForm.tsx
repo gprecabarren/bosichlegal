@@ -8,6 +8,7 @@ import { resolveLinkedInProfileUrl } from "@/lib/linkedin";
 import { saveAdminContent } from "./actions";
 import { indexingPages } from "@/lib/indexing-pages";
 import { layoutCopy, layoutCopyLabels } from "@/lib/layout-copy";
+import { nexoBase, nexoProfile } from "@/lib/nexo";
 
 function socialHandle(url: string, base: string) {
   return url
@@ -23,7 +24,7 @@ export function AdminForm({ content }: { content: SiteContent }) {
   return (
     <form className="admin-form" aria-busy={pending} onSubmit={event => { event.preventDefault(); if (pending) return; const data = new FormData(event.currentTarget); startTransition(() => action(data)); }}>
       <section><h2>Editores de páginas</h2><Link className="back-link" href="/admin/paginas">Editar textos, imágenes y SEO de las páginas principales</Link><Link className="back-link" href="/admin/servicios/paginas">Crear y editar páginas individuales de servicios</Link><Link className="back-link" href="/admin/paginas/ubicacion">Editar oficinas y mapas</Link></section>
-      <section><h2>Menú y pie de página</h2><div className="form-grid">{(Object.keys(layoutCopyLabels) as Array<keyof typeof layoutCopyLabels>).map(key => <label key={key}>{layoutCopyLabels[key]}<input name={`layout_${key}`} maxLength={80} required defaultValue={copy[key]} /></label>)}</div></section>
+      <section id="ajustes-menu"><h2>Menú y pie de página</h2><div className="form-grid">{(Object.keys(layoutCopyLabels) as Array<keyof typeof layoutCopyLabels>).map(key => <label key={key}>{layoutCopyLabels[key]}<input name={`layout_${key}`} maxLength={80} required defaultValue={copy[key]} /></label>)}</div></section>
       <section>
         <h2>SEO</h2>
         <label>
@@ -56,7 +57,7 @@ export function AdminForm({ content }: { content: SiteContent }) {
         <Link className="back-link" href="/admin/servicios/paginas">Indexación de páginas de servicios</Link>
         <Link className="back-link" href="/admin/crear-blog">Indexación individual de noticias</Link>
       </section>
-      <section>
+      <section id="ajustes-integraciones">
         <h2>Configuración técnica</h2>
         <p className="admin-help">
           Estos campos preparan Search Console, correos corporativos y Turnstile. Las claves privadas se configuran en Vercel, no aquí.
@@ -154,7 +155,7 @@ export function AdminForm({ content }: { content: SiteContent }) {
         <h2>Contacto y redes</h2>
         <label>
           Teléfono visible
-          <input name="phone" defaultValue={content.contact.phone} />
+          <input id="ajustes-contacto" name="phone" defaultValue={content.contact.phone} />
         </label>
         <label>
           WhatsApp
@@ -179,6 +180,9 @@ export function AdminForm({ content }: { content: SiteContent }) {
             placeholder="https://www.linkedin.com/in/nombre-del-perfil/"
           />
           <span className="admin-help">Usa un perfil personal con formato linkedin.com/in/usuario. No se aceptan enlaces /company/.</span>
+        </label>
+        <label>NexoAbogados
+          <span className="input-prefix"><span>nexoabogados.cl/abogado/</span><input name="nexo" maxLength={200} defaultValue={nexoProfile(content.contact.social.nexo).replace(nexoBase, "")} placeholder="identificador-del-perfil" /></span>
         </label>
         <label>
           Direcciones, una por línea

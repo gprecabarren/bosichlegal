@@ -1,23 +1,19 @@
-import { AdminNews } from "../../AdminNews";
+import { NewsList } from "../../NewsList";
 import { listAdminNewsPosts } from "@/lib/news";
-import { hasSupabaseAdminConfig } from "@/lib/supabase";
+import { listNewsCategories } from "@/lib/news-categories";
 import { requireAdmin } from "@/lib/auth";
-import type { NewsPost } from "@/types/news";
 
 export const dynamic = "force-dynamic";
 
-export default async function CreateBlogPage() {
+export default async function CreateBlogPage({ searchParams }: { searchParams: Promise<{ vista?: string }> }) {
   await requireAdmin();
-  const supabaseReady = hasSupabaseAdminConfig();
-  let posts: NewsPost[] = [];
-  let loadError = "";
-  if (supabaseReady) {
-    try {
-      posts = await listAdminNewsPosts();
-    } catch {
-      loadError = "No se pudieron cargar las noticias. Revisa la conexión y la migración de noticias e inténtalo nuevamente.";
-    }
-  }
-
-  return <AdminNews posts={posts} supabaseReady={supabaseReady} loadError={loadError} />;
+  const { vista } = await searchParams;
+  const [posts, categories] = await Promise.allSettled([listAdminNewsPosts(), listNewsCategories()]);
+  return <NewsList
+    key={vista === "papelera" ? "trash" : "active"}
+    posts={posts.status === "fulfilled" ? posts.value.map(({content_html: _body, ...summary}) => summary) : []}
+    categories={categories.status === "fulfilled" ? categories.value : []}
+    trash={vista === "papelera"}
+    loadError={posts.status === "rejected" || categories.status === "rejected"}
+  />;
 }

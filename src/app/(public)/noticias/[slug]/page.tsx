@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { getNewsPostBySlug } from "@/lib/news";
+import { getNewsPostBySlug, sanitizeNewsHtml } from "@/lib/news";
+import { listNewsCategories } from "@/lib/news-categories";
 import { siteUrl } from "@/lib/content";
 import { canonicalUrl, jsonLd, pageSeo } from "@/lib/page-seo";
 
@@ -38,15 +39,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function NewsDetailPage({ params }: PageProps) {
   const { slug } = await params;
-  const post = await getNewsPostBySlug(slug);
+  const [post, categories] = await Promise.all([getNewsPostBySlug(slug), listNewsCategories().catch(() => [])]);
   if (!post) notFound();
+  const category = categories.find(item => item.id === post.category_id);
 
   const date = formatDate(post.published_at || post.created_at || null);
   const articleUrl = canonicalUrl(post.canonical_url || `/noticias/${post.slug}`);
   const articleSchema = {
     "@context": "https://schema.org",
     "@type": "Article",
-    headline: post.seo_title || post.title,
+    headline: post.title,
+    articleSection: category?.title,
     description: post.meta_description || post.excerpt || undefined,
     url: articleUrl,
     mainEntityOfPage: articleUrl,
@@ -65,14 +68,14 @@ export default async function NewsDetailPage({ params }: PageProps) {
           <Link href="/noticias" className="back-link">
             <ArrowLeft size={16} /> Volver a noticias
           </Link>
-          <p className="eyebrow">Noticias</p>
+          <p className="eyebrow">{category ? <Link href={`/noticias?categoria=${category.slug}`}>{category.title}</Link> : "Noticias"}</p>
           <h1>{post.title}</h1>
           {post.excerpt ? <p>{post.excerpt}</p> : null}
           {date ? <time dateTime={post.published_at || post.created_at}>{date}</time> : null}
         </div>
         {post.cover_image_url ? <img src={post.cover_image_url} alt={post.title} /> : null}
       </header>
-      <div className="news-body" dangerouslySetInnerHTML={{ __html: post.content_html }} />
+      <div className="news-body" dangerouslySetInnerHTML={{ __html: sanitizeNewsHtml(post.content_html) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(articleSchema) }} />
     </article>
   );

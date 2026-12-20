@@ -8,10 +8,11 @@ import { deleteNewsAction, permanentlyDeleteNewsAction, restoreNewsAction } from
 const actions = { trash: deleteNewsAction, restore: restoreNewsAction, delete: permanentlyDeleteNewsAction };
 const labels = { trash: "Enviar a la papelera", restore: "Restaurar como borrador", delete: "Eliminar definitivamente" };
 
-export function NewsTrashButton({ post, operation, onSuccess }: {
+export function NewsTrashButton({ post, operation, onSuccess, compact = false }: {
   post: { id: string; title: string };
   operation: keyof typeof actions;
   onSuccess: (message: string) => void;
+  compact?: boolean;
 }) {
   const [confirming, setConfirming] = useState(false);
   const [state, action, pending] = useActionState<NewsMutationState, FormData>(async (previous, formData) => {
@@ -38,16 +39,16 @@ export function NewsTrashButton({ post, operation, onSuccess }: {
         <>
           {operation === "delete" ? (
             <div className="news-trash-confirmation">
-              <p>Eliminar definitivamente "{post.title}" no se puede deshacer. Las imágenes compartidas se conservarán.</p>
+              <p>Eliminar definitivamente «{post.title}» no se puede deshacer. Las imágenes compartidas se conservarán.</p>
               <label className="checkbox-label">
                 <input type="checkbox" name="confirm_permanent_delete" value="true" required disabled={pending} />
                 Confirmo la eliminación definitiva de esta noticia.
               </label>
             </div>
           ) : null}
-          <button className="danger-button" type="submit" title={`${labels[operation]}: ${post.title}`} disabled={pending}>
+          <button className={compact ? "workspace-icon workspace-danger" : "danger-button"} type="submit" title={`${labels[operation]}: ${post.title}`} aria-label={compact ? `${labels[operation]}: ${post.title}` : undefined} disabled={pending}>
             {operation === "restore" ? <RotateCcw size={16} /> : <Trash2 size={16} />}
-            {pending ? "Procesando..." : labels[operation]}
+            {compact ? null : pending ? "Procesando..." : labels[operation]}
           </button>
           {operation === "delete" ? (
             <button className="button button-secondary" type="button" disabled={pending} onClick={() => setConfirming(false)}><X size={16} />Cancelar</button>

@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { safeContentImage } from "@/lib/service-fields";
 
-export function ServicePageImageField({ value, alt, uploading, onChange, onUploading }: {
+export function ServicePageImageField({ value, alt, uploading, onChange, onUploading, isImageUrl = safeContentImage }: {
   value: string; alt: string; uploading: boolean; onChange: (url: string) => void; onUploading: (busy: boolean) => void;
+  isImageUrl?: (value: string) => boolean;
 }) {
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   return <>
@@ -33,6 +34,6 @@ export function ServicePageImageField({ value, alt, uploading, onChange, onUploa
     }} /></label>
     {uploading ? <p role="status">Subiendo imagen...</p> : null}
     {message ? <p role="status" className={message.ok ? "admin-success" : "admin-error"}>{message.text}</p> : null}
-    {safeContentImage(value) ? <img src={value} alt={alt} style={{ display: "block", width: "100%", maxWidth: 480, aspectRatio: "16 / 9", objectFit: "cover" }} /> : null}
+    {isImageUrl(value) ? <img src={value} alt={alt} style={{ display: "block", width: "100%", maxWidth: 480, aspectRatio: "16 / 9", objectFit: "cover" }} /> : null}
   </>;
 }

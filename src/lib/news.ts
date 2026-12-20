@@ -4,6 +4,8 @@ import { randomUUID } from "node:crypto";
 import type { NewsPost, NewsStatus } from "@/types/news";
 import { getSupabaseAdmin, newsImagesBucket, newsPostsTable } from "@/lib/supabase";
 import { requireAdmin } from "@/lib/auth";
+import { sanitizeNewsHtml, sanitizeNewsImageUrl } from "@/lib/news-html";
+export { sanitizeNewsHtml } from "@/lib/news-html";
 
 export class NewsError extends Error {}
 
@@ -11,153 +13,6 @@ function validateNewsId(id: string) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
     throw new NewsError("La noticia no es válida. Actualiza la página e inténtalo nuevamente.");
   }
-}
-
-const allowedTags = new Set([
-  "a",
-  "b",
-  "blockquote",
-  "br",
-  "em",
-  "figcaption",
-  "figure",
-  "h1",
-  "h2",
-  "h3",
-  "hr",
-  "i",
-  "img",
-  "li",
-  "ol",
-  "p",
-  "span",
-  "strong",
-  "u",
-  "ul",
-]);
-
-function escapeHtml(value: string) {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
-
-function escapeAttribute(value: string) {
-  return escapeHtml(value).replaceAll("'", "&#39;");
-}
-
-function sanitizeUrl(value: string) {
-  const trimmed = value.trim();
-  if (
-    trimmed.startsWith("/") ||
-    trimmed.startsWith("https://") ||
-    trimmed.startsWith("http://") ||
-    trimmed.startsWith("mailto:") ||
-    trimmed.startsWith("tel:")
-  ) {
-    return trimmed;
-  }
-  return "";
-}
-
-function sanitizeImageUrl(value: string) {
-  const trimmed = value.trim();
-  return trimmed.startsWith("/") || trimmed.startsWith("https://") || trimmed.startsWith("http://") ? trimmed : "";
-}
-
-function sanitizeStyle(value: string) {
-  const declarations = value
-    .split(";")
-    .map((part) => part.trim())
-    .filter(Boolean);
-  const safe = declarations.filter((part) =>
-    /^font-size:\s*(?:0?\.\d+|\d+(?:\.\d+)?)(?:rem|em|px|%)$/i.test(part) ||
-    /^text-align:\s*(?:left|center|right|justify)$/i.test(part)
-  );
-  return safe.join("; ");
-}
-
-function sanitizeAttributes(tag: string, rawAttributes: string) {
-  const attributes: string[] = [];
-  const matches = rawAttributes.matchAll(/([a-zA-Z:-]+)\s*=\s*("([^"]*)"|'([^']*)'|([^\s"'>]+))/g);
-
-  for (const match of matches) {
-    const name = match[1].toLowerCase();
-    const value = match[3] ?? match[4] ?? match[5] ?? "";
-    if (name.startsWith("on")) continue;
-
-    if (tag === "a" && name === "href") {
-      const href = sanitizeUrl(value);
-      if (href) attributes.push(`href="${escapeAttribute(href)}"`);
-      continue;
-    }
-
-    if (tag === "img" && name === "src") {
-      const src = sanitizeImageUrl(value);
-      if (src) attributes.push(`src="${escapeAttribute(src)}"`);
-      continue;
-    }
-
-    if (tag === "img" && name === "alt") {
-      attributes.push(`alt="${escapeAttribute(value).slice(0, 160)}"`);
-      continue;
-    }
-
-    if (tag === "img" && name === "title") {
-      attributes.push(`title="${escapeAttribute(value).slice(0, 160)}"`);
-      continue;
-    }
-
-    if (name === "class" && tag === "figure") {
-      const safeClasses = value
-        .split(/\s+/)
-        .filter((item) => ["news-image-align-left", "news-image-align-center", "news-image-align-right"].includes(item));
-      if (safeClasses.length) attributes.push(`class="${safeClasses.join(" ")}"`);
-      continue;
-    }
-
-    if (name === "class" && tag === "img") {
-      const safeClasses = value
-        .split(/\s+/)
-        .filter((item) => ["news-image-size-small", "news-image-size-medium", "news-image-size-large", "news-image-size-full"].includes(item));
-      if (safeClasses.length) attributes.push(`class="${safeClasses.join(" ")}"`);
-      continue;
-    }
-
-    if (tag === "span" && name === "style") {
-      const style = sanitizeStyle(value);
-      if (style) attributes.push(`style="${escapeAttribute(style)}"`);
-      continue;
-    }
-
-    if (name === "target" && tag === "a") {
-      attributes.push('target="_blank" rel="noreferrer"');
-    }
-  }
-
-  if (tag === "a" && !attributes.some((attr) => attr.startsWith("href="))) return "";
-  if (tag === "img" && !attributes.some((attr) => attr.startsWith("src="))) return "";
-  if (tag === "img") attributes.push('loading="lazy"');
-
-  return attributes.length ? ` ${attributes.join(" ")}` : "";
-}
-
-export function sanitizeNewsHtml(html: string) {
-  const withoutDangerousBlocks = html
-    .replace(/<\s*(script|style|iframe|object|embed)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, "")
-    .replace(/<\s*(script|style|iframe|object|embed)[^>]*\/?\s*>/gi, "");
-
-  return withoutDangerousBlocks.replace(/<\/?([a-zA-Z0-9]+)([^>]*)>/g, (full, rawTag, rawAttributes) => {
-    const originalTag = String(rawTag).toLowerCase();
-    const tag = originalTag === "div" ? "p" : originalTag;
-    if (!allowedTags.has(tag)) return "";
-    if (full.startsWith("</")) return `</${tag}>`;
-    const attrs = sanitizeAttributes(tag, String(rawAttributes || ""));
-    if ((tag === "a" || tag === "img") && !attrs) return "";
-    return `<${tag}${attrs}>`;
-  });
 }
 
 export function textFromHtml(html: string) {
@@ -231,6 +86,14 @@ export async function listAdminNewsPosts() {
   }
 }
 
+export async function getAdminNewsPost(id: string): Promise<NewsPost | null> {
+  await requireAdmin();
+  if (!/^[a-f0-9-]{36}$/i.test(id)) return null;
+  const result = await getSupabaseAdmin()?.from(newsPostsTable).select("*").eq("id", id).is("deleted_at", null).maybeSingle();
+  if (result?.error) throw new NewsError("No se pudo cargar la noticia.");
+  return result?.data ?? null;
+}
+
 export async function getNewsPostBySlug(slug: string, includeDrafts = false) {
   const supabase = getSupabaseAdmin();
   if (!supabase) return null;
@@ -269,6 +132,7 @@ export async function uploadNewsImage(file: File) {
 }
 
 export async function createNewsPost(input: {
+  category_id?: string | null;
   title: string;
   slug?: string;
   excerpt?: string;
@@ -295,17 +159,18 @@ export async function createNewsPost(input: {
   const slug = await ensureUniqueSlug(slugify(input.slug || title));
   const published_at = input.status === "published" ? new Date().toISOString() : null;
   const { error } = await supabase.from(newsPostsTable).insert({
+    ...(input.category_id !== undefined ? { category_id: input.category_id } : {}),
     title,
     slug,
     excerpt: input.excerpt?.trim() || textFromHtml(content_html).slice(0, 180),
     content_html,
-    cover_image_url: input.cover_image_url || null,
+    cover_image_url: sanitizeNewsImageUrl(input.cover_image_url || "") || null,
     status: input.status,
     published_at,
     seo_title: input.seo_title?.trim() || null,
     meta_description: input.meta_description?.trim() || null,
     focus_keyword: input.focus_keyword?.trim() || null,
-    canonical_url: sanitizeImageUrl(input.canonical_url || "") || null,
+    canonical_url: sanitizeNewsImageUrl(input.canonical_url || "") || null,
     og_title: input.og_title?.trim() || null,
     og_description: input.og_description?.trim() || null,
     noindex: Boolean(input.noindex),
@@ -315,6 +180,7 @@ export async function createNewsPost(input: {
 }
 
 export async function updateNewsPost(id: string, input: {
+  category_id?: string | null;
   title: string;
   slug?: string;
   excerpt?: string;
@@ -333,7 +199,7 @@ export async function updateNewsPost(id: string, input: {
   const supabase = getSupabaseAdmin();
   if (!supabase) throw new NewsError("Supabase no está configurado.");
 
-  const current = await supabase.from(newsPostsTable).select("published_at").eq("id", id).is("deleted_at", null).single();
+  const current = await supabase.from(newsPostsTable).select("published_at,slug,status").eq("id", id).is("deleted_at", null).single();
   if (current.error || !current.data) throw new NewsError("No se pudo editar la noticia. Puede estar en la papelera o ya no existir.");
 
   const title = input.title.trim();
@@ -342,7 +208,7 @@ export async function updateNewsPost(id: string, input: {
   const content_html = sanitizeNewsHtml(input.content_html);
   if (textFromHtml(content_html).length < 40) throw new NewsError("La noticia necesita un contenido más completo.");
 
-  const slug = await ensureUniqueSlug(slugify(input.slug || title), id);
+  const slug = current.data.status === "published" ? current.data.slug : await ensureUniqueSlug(slugify(input.slug || title), id);
   const published_at =
     input.status === "published"
       ? current.data?.published_at || new Date().toISOString()
@@ -351,17 +217,18 @@ export async function updateNewsPost(id: string, input: {
   const { data, error } = await supabase
     .from(newsPostsTable)
     .update({
+      ...(input.category_id !== undefined ? { category_id: input.category_id } : {}),
       title,
       slug,
       excerpt: input.excerpt?.trim() || textFromHtml(content_html).slice(0, 180),
       content_html,
-      cover_image_url: input.cover_image_url || null,
+      cover_image_url: sanitizeNewsImageUrl(input.cover_image_url || "") || null,
       status: input.status,
       published_at,
       seo_title: input.seo_title?.trim() || null,
       meta_description: input.meta_description?.trim() || null,
       focus_keyword: input.focus_keyword?.trim() || null,
-      canonical_url: sanitizeImageUrl(input.canonical_url || "") || null,
+      canonical_url: sanitizeNewsImageUrl(input.canonical_url || "") || null,
       og_title: input.og_title?.trim() || null,
       og_description: input.og_description?.trim() || null,
       noindex: Boolean(input.noindex),
