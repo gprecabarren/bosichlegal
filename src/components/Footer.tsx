@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { LockKeyhole, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { Instagram, Linkedin, NexoLink } from "./SocialIcons";
 import type { SiteContent } from "@/types/site";
 import { resolveLinkedInProfileUrl } from "@/lib/linkedin";
@@ -68,7 +68,9 @@ export function Footer({ content }: { content: SiteContent }) {
       </div>
       <div className="footer-bottom">
         <span>© {new Date().getFullYear()} Bosich Legal</span>
-        <a className="footer-admin-link" href="/admin">Panel de edición</a>
+        <a className="footer-admin-link" href="/admin" aria-label="Panel de edición" title="Panel de edición">
+          <LockKeyhole size={18} aria-hidden="true" />
+        </a>
       </div>
     </footer>
   );

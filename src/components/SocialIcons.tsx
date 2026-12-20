@@ -10,5 +10,5 @@ export function Linkedin({ size = 18 }: { size?: number }) {
 
 export function NexoLink({ profile, label = false }: { profile?: string; label?: boolean }) {
   const url = nexoProfile(profile);
-  return url ? <a className="social-nexo" href={url} aria-label="Perfil en NexoAbogados" title="NexoAbogados" target="_blank" rel="me noopener noreferrer"><img src="/assets/brand/nexoabogados-mark.png" width={24} height={24} alt="" />{label ? "NexoAbogados" : null}</a> : null;
+  return url ? <a className="social-nexo" href={url} aria-label="Perfil en NexoAbogados" title="NexoAbogados" target="_blank" rel="me noopener noreferrer"><img src="/assets/brand/nexoabogados-mark.png" width={36} height={36} alt="" />{label ? "NexoAbogados" : null}</a> : null;
 }
