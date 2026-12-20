@@ -56,15 +56,15 @@ export async function createSession(username: string) {
 
 export async function clearSession() {
   const cookieStore = await cookies();
-  const expiredCookie = {
+  // Next's response cookie store keys writes by name, so a second write for
+  // a different path would replace this expiration for the session cookie.
+  cookieStore.set(cookieName, "", {
     httpOnly: true,
-    sameSite: "lax" as const,
+    sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
+    path: "/",
     maxAge: 0,
-  };
-  cookieStore.set(cookieName, "", { ...expiredCookie, path: "/" });
-  // Clean up sessions issued before uploads were moved under /api/admin.
-  cookieStore.set(cookieName, "", { ...expiredCookie, path: "/admin" });
+  });
 }
 
 export async function isAdminAuthenticated() {

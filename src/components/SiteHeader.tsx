@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LockKeyhole, Mail, MessageCircle } from "lucide-react";
+import { Mail, MessageCircle } from "lucide-react";
 import { Instagram, Linkedin, NexoLink } from "./SocialIcons";
 import type { SiteContent } from "@/types/site";
 import { resolveLinkedInProfileUrl } from "@/lib/linkedin";
@@ -40,9 +40,6 @@ export function SiteHeader({ content }: { content: SiteContent }) {
         </a>
         <a className="social-whatsapp" href={social.whatsapp} aria-label="WhatsApp" target="_blank" rel="noreferrer">
           <MessageCircle size={18} />
-        </a>
-        <a className="social-admin" href="/admin" aria-label="Panel de administración">
-          <LockKeyhole size={17} />
         </a>
       </div>
     </header>

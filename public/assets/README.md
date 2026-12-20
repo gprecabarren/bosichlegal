@@ -6,6 +6,8 @@ Assets publicados por el sitio.
 
 Solo se conservan en este proyecto los recursos que el sitio referencia directamente.
 
+`brand/nexoabogados-mark.png` es el [emblema oficial de NexoAbogados](https://www.nexoabogados.cl/img/favicon.png), usado para enlazar al perfil del estudio.
+
 # Servicios oficiales
 
 `services/` contiene los ocho símbolos vectoriales originales del diseñador.

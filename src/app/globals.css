@@ -149,8 +149,7 @@ p {
   border-color: transparent !important;
 }
 
-.social-mail,
-.social-admin {
+.social-mail {
   background: rgba(255, 255, 255, 0.06);
 }
 
@@ -725,12 +724,24 @@ p {
 .footer-bottom {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   width: min(1120px, calc(100% - 36px));
   margin: 0 auto;
   padding: 18px 0;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
   font-size: 0.9rem;
 }
+
+.footer .footer-admin-link {
+  align-items: center;
+  min-height: 32px;
+  margin: 0;
+  color: #adb1b5;
+  font-size: .82rem;
+}
+
+.footer .footer-admin-link:hover,
+.footer .footer-admin-link:focus-visible { color: #fff; text-decoration: underline; }
 
 .admin-page {
   width: min(980px, calc(100% - 36px));
@@ -2267,7 +2278,8 @@ p {
 }
 .public-site { background: var(--paper); }
 .public-site :is(h1, h2, h3) { font-family: var(--heading-font, var(--font-serif)), Georgia, serif; }
-.social-nexo { background: #344d43; color: #fff; }
+.social-links .social-nexo, .footer-social .social-nexo { background: transparent; }
+.social-nexo img { width: 24px; height: 24px; object-fit: contain; flex: none; }
 .footer-social { flex-wrap: wrap; }
 .news-category-filters { display: flex; gap: 7px; flex-wrap: wrap; margin: 0 0 20px; }
 .news-category-filters a { padding: 6px 12px; border: 1px solid #bcb7ac; border-radius: 4px; }

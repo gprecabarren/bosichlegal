@@ -68,6 +68,7 @@ export function Footer({ content }: { content: SiteContent }) {
       </div>
       <div className="footer-bottom">
         <span>© {new Date().getFullYear()} Bosich Legal</span>
+        <a className="footer-admin-link" href="/admin">Panel de edición</a>
       </div>
     </footer>
   );

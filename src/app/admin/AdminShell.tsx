@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Building2, ExternalLink, FilePenLine, Files, FolderCog, Inbox, LayoutDashboard, LogOut, Menu, Palette, Scale, UsersRound, X } from "lucide-react";
 import { logoutAction } from "./actions";
 import { AdminSearch } from "./AdminSearch";
@@ -22,6 +22,13 @@ const sections = [
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const drawer = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const checkRestoredPage = (event: PageTransitionEvent) => {
+      if (event.persisted) window.location.reload();
+    };
+    window.addEventListener("pageshow", checkRestoredPage);
+    return () => window.removeEventListener("pageshow", checkRestoredPage);
+  }, []);
   const current = sections.find(({href}) => pathname === href || (href !== "/admin" && pathname.startsWith(href + "/")));
   const links = () => sections.map(({ href, label, icon: Icon }) => (
     <Link key={href} href={href} className="workspace-link" aria-current={current?.href === href ? "page" : undefined} onClick={() => drawer.current?.close()}>
