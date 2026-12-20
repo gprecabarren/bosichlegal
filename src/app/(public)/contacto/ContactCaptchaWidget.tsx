@@ -7,7 +7,7 @@ import type { ContactCaptcha } from "@/lib/contact-captcha";
 type ProviderApi = {
   render: (element: HTMLElement, options: {
     sitekey: string;
-    size: "compact";
+    size: "compact" | "normal";
     callback: (token: string) => void;
     "expired-callback": () => void;
     "error-callback": () => void;
@@ -47,7 +47,7 @@ export function ContactCaptchaWidget({ captcha, onToken, registerReset }: {
     try {
       const id = api.render(host.current, {
         sitekey: captcha.siteKey,
-        size: "compact",
+        size: host.current.clientWidth >= 304 ? "normal" : "compact",
         callback: (token) => { setFailed(false); onToken(token); },
         "expired-callback": () => onToken(""),
         "error-callback": handleError,
@@ -65,7 +65,7 @@ export function ContactCaptchaWidget({ captcha, onToken, registerReset }: {
         onReady={() => renderWidget()}
         onError={handleError}
       />
-      <div ref={host} />
+      <div ref={host} className="contact-verification-widget" />
       {failed ? <p className="admin-error" role="alert">No cargó la verificación. Recarga la página o contáctanos por WhatsApp.</p> : null}
     </div>
   );

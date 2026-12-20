@@ -636,6 +636,27 @@ p {
   font-weight: 600 !important;
 }
 
+.contact-verification {
+  min-width: 0;
+  min-height: 104px;
+  display: grid;
+  align-content: center;
+  padding-block: 12px;
+  border-block: 1px solid var(--line);
+  background: #f8f6f1;
+}
+
+.contact-verification-widget {
+  display: flex;
+  justify-content: safe center;
+  overflow-x: auto;
+}
+
+.contact-verification > p {
+  margin: 8px 12px 0;
+  text-align: center;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -2112,10 +2133,23 @@ p {
   .floating-whatsapp {
     right: 12px;
     top: auto;
-    bottom: max(16px, env(safe-area-inset-bottom));
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
     width: 44px;
     height: 44px;
     transform: none;
+  }
+
+  .footer-bottom {
+    justify-content: flex-start;
+    column-gap: 12px;
+  }
+
+  .contact-form {
+    padding-inline: 18px;
+  }
+
+  .contact-verification {
+    margin-inline: -10px;
   }
 
   .cta-band {
