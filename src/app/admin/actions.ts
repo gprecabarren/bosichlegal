@@ -67,9 +67,6 @@ export async function saveAdminContent(_: unknown, formData: FormData) {
     integrations: {
       ...current.integrations,
       searchConsoleProperty: String(formData.get("searchConsoleProperty") || "").trim(),
-      contactNotifyEmail: String(formData.get("contactNotifyEmail") || "").trim(),
-      contactFromEmail: String(formData.get("contactFromEmail") || "").trim(),
-      turnstileSiteKey: String(formData.get("turnstileSiteKey") || "").trim(),
       corporateEmailProvider: String(formData.get("corporateEmailProvider") || "").trim(),
       corporateEmailNotes: String(formData.get("corporateEmailNotes") || "").trim(),
     },

@@ -591,6 +591,7 @@ p {
 
 .contact-form {
   display: grid;
+  min-width: 0;
   grid-row: span 2;
   gap: 16px;
   padding: 28px;
@@ -615,6 +616,7 @@ p {
 .contact-form input,
 .contact-form select,
 .contact-form textarea {
+  min-width: 0;
   width: 100%;
   border: 1px solid #d8d1c5;
   padding: 12px;

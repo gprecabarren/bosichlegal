@@ -74,6 +74,9 @@
 .news-cover-preview { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 5px; }
 .news-seo-grid .seo-result-preview { grid-column: 1 / -1; }
 .category-form { padding: 20px 0; border-bottom: 1px solid var(--workspace-line); }
+.admin-contact-settings { display: grid; gap: 18px; max-width: 900px; }
+.admin-contact-settings .admin-actions { flex-wrap: wrap; }
+.contact-settings-nav { display: flex; justify-content: flex-end; margin-bottom: 18px; }
 .appearance-swatch { display: flex; align-items: center; gap: 12px; }
 .appearance-swatch input[type=color] { width: 52px; height: 42px; padding: 4px; }
 .appearance-preview { border-top: 5px solid; padding: 16px; }

@@ -51,6 +51,9 @@ export type SiteContent = {
     searchConsoleProperty?: string;
     contactNotifyEmail?: string;
     contactFromEmail?: string;
+    contactNotificationsEnabled?: boolean;
+    recaptchaEnabled?: boolean;
+    recaptchaSiteKey?: string;
     turnstileSiteKey?: string;
     corporateEmailProvider?: string;
     corporateEmailNotes?: string;

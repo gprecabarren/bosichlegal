@@ -68,6 +68,7 @@ export async function countRecentSubmissions(ipHash: string | null, email: strin
     .gte("created_at", oneHourAgo);
 
   const [byIp, byEmail] = await Promise.all([byIpQuery, byEmailQuery]);
+  if (byIp?.error || byEmail.error) throw new Error("No se pudo comprobar el límite de solicitudes.");
 
   return {
     byIp: byIp?.count || 0,

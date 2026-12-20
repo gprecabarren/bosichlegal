@@ -1,56 +1,44 @@
 import "server-only";
 
 import type { SiteContent } from "@/types/site";
-import type { ContactSubmission } from "@/types/contact";
-
-function escapeHtml(value: string) {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;");
+export function contactEmailSettings(content: SiteContent) {
+  return {
+    enabled: content.integrations?.contactNotificationsEnabled ?? true,
+    configured: Boolean(process.env.RESEND_API_KEY?.trim()),
+    to: content.integrations?.contactNotifyEmail?.trim() || process.env.CONTACT_NOTIFY_EMAIL?.trim() || content.contact.email,
+    from: content.integrations?.contactFromEmail?.trim() || process.env.CONTACT_FROM_EMAIL?.trim() || "Bosich Legal <contacto@bosichlegal.cl>",
+  };
 }
 
-function submissionHtml(submission: ContactSubmission) {
-  return `
-    <h2>Nuevo caso recibido en Bosich Legal</h2>
-    <p><strong>Nombre:</strong> ${escapeHtml(submission.name)}</p>
-    <p><strong>Correo:</strong> ${escapeHtml(submission.email)}</p>
-    <p><strong>Teléfono:</strong> ${escapeHtml(submission.phone || "No informado")}</p>
-    <p><strong>Materia:</strong> ${escapeHtml(submission.subject)}</p>
-    <p><strong>Mensaje:</strong></p>
-    <p>${escapeHtml(submission.message).replaceAll("\n", "<br />")}</p>
-  `;
-}
+export async function notifyContactSubmission(content: SiteContent, submissionId?: string) {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const { enabled, to, from } = contactEmailSettings(content);
+  if (!enabled) return { ok: false, error: null };
+  if (!apiKey) return { ok: false, error: "Falta la clave de envío privada en Vercel." };
 
-export async function notifyContactSubmission(submission: ContactSubmission, content: SiteContent) {
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) return { skipped: true, error: "RESEND_API_KEY no configurada" };
-
-  const to = content.integrations?.contactNotifyEmail || process.env.CONTACT_NOTIFY_EMAIL || content.contact.email;
-  const from = content.integrations?.contactFromEmail || process.env.CONTACT_FROM_EMAIL || "Bosich Legal <contacto@bosichlegal.cl>";
-
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-      "User-Agent": "bosichlegal.cl/1.0",
-    },
-    body: JSON.stringify({
-      from,
-      to,
-      reply_to: submission.email,
-      subject: `Nuevo caso desde bosichlegal.cl: ${submission.subject}`,
-      html: submissionHtml(submission),
-    }),
-  });
-
-  if (!response.ok) {
-    const text = await response.text();
-    return { skipped: false, error: text.slice(0, 500) };
+  try {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+        "User-Agent": "bosichlegal.cl/1.0",
+        ...(submissionId ? { "Idempotency-Key": `contact-notification/${submissionId}` } : {}),
+      },
+      body: JSON.stringify({
+        from,
+        to,
+        subject: submissionId ? "Nueva solicitud de contacto | Bosich Legal" : "Prueba de avisos | Bosich Legal",
+        text: submissionId
+          ? "Recibiste una solicitud en el formulario de Bosich Legal. Revísala en el panel: https://www.bosichlegal.cl/admin/solicitudes-contacto"
+          : "Este correo confirma que el panel puede enviar avisos de prueba de Bosich Legal. Las solicitudes se revisan en: https://www.bosichlegal.cl/admin/solicitudes-contacto",
+      }),
+      signal: AbortSignal.timeout(5500),
+    });
+    return response.ok
+      ? { ok: true, error: null }
+      : { ok: false, error: response.status === 429 ? "El proveedor alcanzó el límite de envíos." : "El proveedor rechazó el envío. Revisa la clave y el dominio del remitente." };
+  } catch {
+    return { ok: false, error: "No se pudo conectar con el proveedor de correo." };
   }
-
-  return { skipped: false, error: null };
 }

@@ -60,39 +60,15 @@ export function AdminForm({ content }: { content: SiteContent }) {
       <section id="ajustes-integraciones">
         <h2>Configuración técnica</h2>
         <p className="admin-help">
-          Estos campos preparan Search Console, correos corporativos y Turnstile. Las claves privadas se configuran en Vercel, no aquí.
+          Los ajustes del formulario y las alertas se administran en Solicitudes de contacto.
         </p>
+        <Link className="back-link" href="/admin/solicitudes-contacto/configuracion">Configurar Google reCAPTCHA y avisos por correo</Link>
         <label>
           Propiedad de Search Console
           <input
             name="searchConsoleProperty"
             defaultValue={content.integrations?.searchConsoleProperty || "https://bosichlegal.cl/"}
             placeholder="https://bosichlegal.cl/"
-          />
-        </label>
-        <label>
-          Correo que recibe solicitudes de contacto
-          <input
-            name="contactNotifyEmail"
-            type="email"
-            defaultValue={content.integrations?.contactNotifyEmail || content.contact.email}
-            placeholder="nicolas@bosichlegal.cl"
-          />
-        </label>
-        <label>
-          Remitente de notificaciones
-          <input
-            name="contactFromEmail"
-            defaultValue={content.integrations?.contactFromEmail || "Bosich Legal <contacto@bosichlegal.cl>"}
-            placeholder="Bosich Legal <contacto@bosichlegal.cl>"
-          />
-        </label>
-        <label>
-          Cloudflare Turnstile site key pública
-          <input
-            name="turnstileSiteKey"
-            defaultValue={content.integrations?.turnstileSiteKey || ""}
-            placeholder="0x4AAAA..."
           />
         </label>
         <label>

@@ -29,22 +29,24 @@ export function NewMemberForm() {
       startTransition(() => action(data));
     }}>
       <h3>Nuevo miembro</h3>
-      <label>
-        Nombre
-        <input name="name" maxLength={200} required />
-      </label>
-      <label>
-        Cargo o formación
-        <input name="role" maxLength={300} required />
-      </label>
-      <label>
-        Especialidad
-        <textarea name="focus" rows={3} maxLength={10000} required />
-      </label>
-      <label className="checkbox-label">
-        <input name="is_active" type="checkbox" defaultChecked />
-        Visible en el sitio
-      </label>
+      <div className="member-fields">
+        <label>
+          Nombre
+          <input name="name" maxLength={200} required />
+        </label>
+        <label>
+          Cargo o formación
+          <input name="role" maxLength={300} required />
+        </label>
+        <label className="member-field-wide">
+          Especialidad
+          <textarea name="focus" rows={3} maxLength={10000} required />
+        </label>
+        <label className="checkbox-label member-field-wide">
+          <input name="is_active" type="checkbox" defaultChecked />
+          Visible en el sitio
+        </label>
+      </div>
       <MemberPhotoField key={photoVersion} label="Foto" />
       <button className="button" type="submit" disabled={pending}>
         <Upload size={18} />
@@ -76,22 +78,22 @@ export function MemberOrderControls({ memberId, position, total }: { memberId: s
   );
 }
 
-export function MemberEditForm({ member, position, total }: { member: TeamMember; position: number; total: number }) {
+export function MemberEditForm({ member }: { member: TeamMember }) {
   const [state, action, pending] = useActionState(updateMemberAction, null);
 
   return (
-    <>
-      <MemberOrderControls memberId={member.id} position={position} total={total} />
-      <form className="member-form" aria-busy={pending} onSubmit={(event) => {
-        event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        startTransition(() => action(data));
-      }}>
-        <input name="id" type="hidden" value={member.id} />
-        <input name="sort_order" type="hidden" value={member.sort_order} />
-        <div className="member-photo">
-          {member.photo_url ? <img src={member.photo_url} alt={member.name} /> : <span>Sin foto</span>}
-        </div>
+    <form className="member-form member-form-edit" aria-busy={pending} onSubmit={(event) => {
+      event.preventDefault();
+      if (pending) return;
+      const data = new FormData(event.currentTarget);
+      startTransition(() => action(data));
+    }}>
+      <input name="id" type="hidden" value={member.id} />
+      <input name="sort_order" type="hidden" value={member.sort_order} />
+      <div className="member-photo">
+        {member.photo_url ? <img src={member.photo_url} alt={member.name} /> : <span>Sin foto</span>}
+      </div>
+      <div className="member-fields">
         <label>
           Nombre
           <input name="name" defaultValue={member.name} maxLength={200} required />
@@ -100,21 +102,21 @@ export function MemberEditForm({ member, position, total }: { member: TeamMember
           Cargo o formación
           <input name="role" defaultValue={member.role} maxLength={300} required />
         </label>
-        <label>
+        <label className="member-field-wide">
           Especialidad
           <textarea name="focus" defaultValue={member.focus} rows={3} maxLength={10000} required />
         </label>
-        <label className="checkbox-label">
+        <label className="checkbox-label member-field-wide">
           <input name="is_active" type="checkbox" defaultChecked={member.is_active} />
           Visible en el sitio
         </label>
-        <MemberPhotoField label="Reemplazar foto" />
-        <button className="button" type="submit" disabled={pending}>
-          {pending ? "Guardando..." : "Guardar miembro"}
-        </button>
-        <StatusMessage state={state} />
-      </form>
-    </>
+      </div>
+      <MemberPhotoField label="Reemplazar foto" />
+      <button className="button" type="submit" disabled={pending}>
+        {pending ? "Guardando..." : "Guardar miembro"}
+      </button>
+      <StatusMessage state={state} />
+    </form>
   );
 }
 

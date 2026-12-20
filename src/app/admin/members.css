@@ -1,0 +1,56 @@
+.workspace-main .admin-members {
+  width: min(100%, 1040px);
+  margin-inline: auto;
+  gap: 24px;
+  font-size: 1.1rem;
+}
+
+.workspace-main .admin-members h2 { font-size: 1.82rem; }
+.workspace-main .admin-members h3 { font-size: 1.23rem; }
+.admin-members .member-list { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.admin-members .member-admin-card {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  border: 1px solid var(--workspace-line);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.member-card-heading,
+.member-card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+}
+
+.member-card-heading { border-bottom: 1px solid var(--workspace-line); }
+.member-card-footer { border-top: 1px solid var(--workspace-line); justify-content: flex-end; }
+.admin-members .member-order-controls { justify-content: flex-start; padding: 0; border: 0; background: transparent; }
+.admin-members .member-order-controls button { width: 40px; height: 40px; justify-content: center; border-radius: 5px; }
+.admin-members .member-position { font-size: .96rem; }
+.admin-members .member-form { min-width: 0; padding: 20px; box-shadow: none; border-radius: 8px; }
+.admin-members .member-admin-card .member-form { border: 0; }
+.admin-members .member-form-edit { grid-template-columns: minmax(0, 152px) minmax(0, 1fr); align-items: start; column-gap: 22px; }
+.member-form-edit > :is(.member-photo-field, .button, [role]) { grid-column: 2; }
+.member-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; min-width: 0; }
+.member-field-wide { grid-column: 1 / -1; }
+.admin-members .member-photo { min-height: 0; aspect-ratio: 1; max-width: 152px; overflow: hidden; border-radius: 6px; }
+.admin-members .member-photo img { height: 100%; aspect-ratio: 1; }
+.admin-members :is(.button, .danger-button, .admin-help) { font-size: .98rem; }
+.admin-members input[type=file] { min-width: 0; max-width: 100%; }
+.admin-members .admin-trash-row { display: grid; padding: 0; }
+.admin-members .admin-trash-actions { padding: 0 20px 18px; }
+.admin-members .admin-trash-row :is(h4, .role) { margin: 0; }
+
+@media (max-width: 680px) {
+  .admin-members .member-form-edit { grid-template-columns: minmax(0, 1fr); }
+  .member-form-edit > :is(.member-photo-field, .button, [role]) { grid-column: 1; }
+  .admin-members .member-form, .member-card-heading, .member-card-footer { padding-inline: 14px; }
+}
+
+@media (max-width: 480px) {
+  .member-fields, .admin-members .member-cropper { grid-template-columns: minmax(0, 1fr); }
+}

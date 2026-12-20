@@ -1,10 +1,11 @@
 "use client";
 
-import Script from "next/script";
-import { useActionState, useEffect, useRef } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { Send } from "lucide-react";
 import { submitContactCase } from "./actions";
 import type { PageFieldValue } from "@/types/site";
+import type { ContactCaptcha } from "@/lib/contact-captcha";
+import { ContactCaptchaWidget } from "./ContactCaptchaWidget";
 
 declare global {
   interface Window {
@@ -12,26 +13,41 @@ declare global {
   }
 }
 
-export function ContactCaseForm({ turnstileSiteKey, copy }: { turnstileSiteKey?: string; copy: Record<string, PageFieldValue> }) {
+export function ContactCaseForm({ captcha, unavailable, copy }: { captcha: ContactCaptcha | null; unavailable: boolean; copy: Record<string, PageFieldValue> }) {
   const text = (key: string) => typeof copy[key] === "string" ? copy[key] as string : "";
   const subjects = Array.isArray(copy.subjects) ? copy.subjects : [];
-  const [state, action, pending] = useActionState(submitContactCase, null);
+  const [token, setToken] = useState("");
+  const widgetReset = useRef<(() => void) | null>(null);
+  const form = useRef<HTMLFormElement>(null);
   const startedAt = useRef<HTMLInputElement>(null);
-  const siteKey = turnstileSiteKey || process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
   useEffect(() => { if (startedAt.current) startedAt.current.value = String(Date.now()); }, []);
 
-  useEffect(() => {
-    if (!state?.ok) return;
-
-    window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({
-      event: "generate_lead",
-      lead_type: "contact_form",
-    });
-  }, [state]);
+  const [state, action, pending] = useActionState(async (previous: Parameters<typeof submitContactCase>[0], data: FormData) => {
+    let result: Awaited<ReturnType<typeof submitContactCase>>;
+    try {
+      result = await submitContactCase(previous, data);
+    } catch {
+      result = { ok: false, message: "No se pudo enviar el formulario. Intenta nuevamente o escríbenos por WhatsApp." };
+    }
+    if (result.ok) {
+      form.current?.reset();
+      if (startedAt.current) startedAt.current.value = String(Date.now());
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({ event: "generate_lead", lead_type: "contact_form" });
+    }
+    setToken("");
+    widgetReset.current?.();
+    return result;
+  }, null);
 
   return (
-    <form className="contact-form" action={action}>
+    <form ref={form} className="contact-form" method="post" aria-busy={pending} onSubmit={(event) => {
+      event.preventDefault();
+      if (pending || unavailable || (captcha && !token)) return;
+      const data = new FormData(event.currentTarget);
+      if (captcha) data.set(captcha.provider === "google" ? "g-recaptcha-response" : "cf-turnstile-response", token);
+      startTransition(() => action(data));
+    }}>
       <div className="section-heading compact">
         <div>
           <p className="eyebrow">{text("formEyebrow")}</p>
@@ -40,7 +56,6 @@ export function ContactCaseForm({ turnstileSiteKey, copy }: { turnstileSiteKey?:
       </div>
 
       <input ref={startedAt} type="hidden" name="startedAt" />
-      <input type="hidden" name="sourcePath" value="/contacto" />
       <label className="sr-only" aria-hidden="true">
         Empresa
         <input name="company" tabIndex={-1} autoComplete="off" />
@@ -87,20 +102,16 @@ export function ContactCaseForm({ turnstileSiteKey, copy }: { turnstileSiteKey?:
         {text("consentLabel")}
       </label>
 
-      {siteKey ? (
-        <>
-          <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer />
-          <div className="cf-turnstile" data-sitekey={siteKey} />
-        </>
-      ) : null}
+      {captcha ? <ContactCaptchaWidget captcha={captcha} onToken={setToken} registerReset={(reset) => { widgetReset.current = reset; }} /> : null}
+      {unavailable ? <p className="admin-error" role="alert">La verificación no está disponible. Contáctanos por WhatsApp.</p> : null}
 
-      <button className="button" type="submit" disabled={pending}>
+      <button className="button" type="submit" disabled={pending || unavailable || Boolean(captcha && !token)}>
         <Send size={18} />
         {pending ? text("pendingButton") : text("submitButton")}
       </button>
 
       {state?.message ? (
-        <p className={state.ok ? "admin-success" : "admin-error"}>{state.message}</p>
+        <p role={state.ok ? "status" : "alert"} className={state.ok ? "admin-success" : "admin-error"}>{state.message}</p>
       ) : null}
     </form>
   );

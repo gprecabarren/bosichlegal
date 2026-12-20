@@ -10,6 +10,7 @@ import {
   updateContactEmailStatus,
 } from "@/lib/contact-submissions";
 import { notifyContactSubmission } from "@/lib/contact-email";
+import { contactProtection } from "@/lib/contact-protection";
 
 type ContactState = {
   ok: boolean;
@@ -30,26 +31,6 @@ function clientIp(headersList: Headers) {
   );
 }
 
-async function verifyTurnstile(token: string, ip: string) {
-  const secret = process.env.TURNSTILE_SECRET_KEY;
-  if (!secret) return true;
-  if (!token) return false;
-
-  const body = new FormData();
-  body.set("secret", secret);
-  body.set("response", token);
-  if (ip !== "unknown") body.set("remoteip", ip);
-
-  const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-    method: "POST",
-    body,
-  });
-
-  if (!response.ok) return false;
-  const result = await response.json() as { success?: boolean };
-  return Boolean(result.success);
-}
-
 export async function submitContactCase(_: ContactState | null, formData: FormData): Promise<ContactState> {
   const startedAt = Number(formData.get("startedAt") || 0);
   const honeypot = clean(formData.get("company"));
@@ -67,7 +48,6 @@ export async function submitContactCase(_: ContactState | null, formData: FormDa
   const phone = clean(formData.get("phone"), 40);
   const subject = clean(formData.get("subject"), 120);
   const message = clean(formData.get("message"), 2800);
-  const sourcePath = clean(formData.get("sourcePath"), 140) || "/contacto";
   const accepted = formData.get("privacy") === "on";
 
   if (name.length < 2) return { ok: false, message: "Ingresa tu nombre." };
@@ -79,36 +59,36 @@ export async function submitContactCase(_: ContactState | null, formData: FormDa
   const headersList = await headers();
   const ip = clientIp(headersList);
   const ipHash = ip !== "unknown" ? hashIp(ip) : null;
-  const token = clean(formData.get("cf-turnstile-response"), 3000);
-
-  if (!(await verifyTurnstile(token, ip))) {
-    return { ok: false, message: "No pudimos validar la protección antispam. Intenta nuevamente." };
-  }
-
-  const recent = await countRecentSubmissions(ipHash, email);
-  if (recent.byIp >= 4 || recent.byEmail >= 3) {
-    return { ok: false, message: "Recibimos varias solicitudes recientes. Intenta nuevamente más tarde." };
-  }
-
   try {
     const content = await getSiteContent();
+    const protection = contactProtection(content.integrations);
+    if (protection.unavailable) {
+      return { ok: false, message: "La verificación no está disponible. Puedes escribirnos por WhatsApp." };
+    }
+    if (!(await protection.verify(formData))) {
+      return { ok: false, message: "No pudimos validar la verificación. Complétala nuevamente e intenta enviar." };
+    }
+    const recent = await countRecentSubmissions(ipHash, email);
+    if (recent.byIp >= 4 || recent.byEmail >= 3) {
+      return { ok: false, message: "Recibimos varias solicitudes recientes. Intenta nuevamente más tarde." };
+    }
+
     const submission = await createContactSubmission({
       name,
       email,
       phone,
       subject,
       message,
-      sourcePath,
+      sourcePath: "/contacto",
       ipHash: ipHash || undefined,
       userAgent: clean(headersList.get("user-agent"), 500),
     });
 
-    const emailResult = await notifyContactSubmission(submission, content);
-    if (!emailResult.skipped) {
-      await updateContactEmailStatus(submission.id, !emailResult.error, emailResult.error || undefined);
-    }
+    const emailResult = await notifyContactSubmission(content, submission.id);
+    await updateContactEmailStatus(submission.id, emailResult.ok, emailResult.error || undefined).catch(() => {});
 
     revalidatePath("/admin");
+    revalidatePath("/admin/solicitudes-contacto");
     return { ok: true, message: "Gracias. Recibimos tu caso y te contactaremos a la brevedad." };
   } catch {
     return { ok: false, message: "No pudimos guardar tu solicitud. Escríbenos por WhatsApp o intenta nuevamente." };

@@ -1,4 +1,5 @@
-import { DeleteMemberButton, MemberEditForm, MemberTrashActions, NewMemberForm } from "../../MemberForms";
+import { DeleteMemberButton, MemberEditForm, MemberOrderControls, MemberTrashActions, NewMemberForm } from "../../MemberForms";
+import "../../members.css";
 import { getSiteContent } from "@/lib/content";
 import { listMembers, listTrashedMembers } from "@/lib/members";
 import type { TeamMember } from "@/types/member";
@@ -39,7 +40,13 @@ export default async function MembersPage() {
         {members.map((member, index) => (
           <article className="member-admin-card" key={member.id} id={`miembro-${member.id}`}>
             {supabaseReady ? (
-              <MemberEditForm member={member} position={index + 1} total={members.length} />
+              <>
+                <header className="member-card-heading">
+                  <h3>{member.name}</h3>
+                  <MemberOrderControls memberId={member.id} position={index + 1} total={members.length} />
+                </header>
+                <MemberEditForm member={member} />
+              </>
             ) : (
               <div className="member-form">
                 <h3>{member.name}</h3>
@@ -47,7 +54,7 @@ export default async function MembersPage() {
                 <p>{member.focus}</p>
               </div>
             )}
-            {!member.id.startsWith("fallback-") ? <DeleteMemberButton memberId={member.id} /> : null}
+            {supabaseReady && !member.id.startsWith("fallback-") ? <footer className="member-card-footer"><DeleteMemberButton memberId={member.id} /></footer> : null}
           </article>
         ))}
       </div>

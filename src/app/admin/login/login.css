@@ -11,10 +11,10 @@
   display: grid;
   justify-items: center;
   gap: 34px;
-  width: min(100%, 340px);
+  width: min(100%, 390px);
 }
 
-.access-logo { display: block; width: min(100%, 280px); }
+.access-logo { display: block; width: min(100%, 330px); }
 .access-logo img { width: 100%; height: auto; }
 .access-form-panel .admin-error { color: #ffbdb6; text-align: center; }
 .access-form-panel .login-form { width: 100%; margin: 0; }
@@ -24,13 +24,15 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  min-height: 48px;
+  min-height: 56px;
   max-width: 100%;
-  padding: 8px 22px;
+  width: min(100%, 300px);
+  padding: 10px 18px;
   border-radius: 5px;
   background: #fbfaf7;
   color: #171b19;
   font-weight: 700;
+  font-size: 1.125rem;
   text-align: center;
 }
 
@@ -39,11 +41,11 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
+  min-height: 48px;
   margin-top: -16px;
   padding: 0 8px;
   color: #ccc6bc;
-  font-size: .9rem;
+  font-size: 1rem;
 }
 
 .access-return:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }

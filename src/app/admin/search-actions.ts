@@ -24,7 +24,8 @@ const targets = [
   ["Papelera de noticias", "/crear-blog?vista=papelera", "restaurar eliminar"],
   ["Contacto y redes sociales", "/contenido#ajustes-contacto", "correo teléfono email whatsapp instagram linkedin nexoabogados horarios"],
   ["Menú y pie de página", "/contenido#ajustes-menu", "navegación footer encabezado"],
-  ["Configuración técnica", "/contenido#ajustes-integraciones", "Search Console notificaciones turnstile captcha"],
+  ["Configuración técnica", "/contenido#ajustes-integraciones", "Search Console DNS"],
+  ["Configuración del formulario", "/solicitudes-contacto/configuracion", "Google reCAPTCHA notificaciones correo avisos antispam"],
 ];
 
 export async function loadAdminSearch(): Promise<SearchEntry[]> {
